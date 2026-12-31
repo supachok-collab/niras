@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niras Admin</title><meta name="robots" content="noindex"><meta name="theme-color" content="#1f4a35">
+<meta name="apple-mobile-web-app-title" content="Niras Admin">
+<link rel="apple-touch-icon" sizes="180x180" href="admin-180.png"><link rel="icon" sizes="32x32" href="admin-32.png"><link rel="icon" sizes="192x192" href="admin-192.png"><link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700&display=swap">
+<style>*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:#1f4a35;color:#fbf0dd;font:19px/1.5 Anuphan,"Noto Sans Thai",Thonburi,sans-serif;text-align:center}main{max-width:420px;margin:auto;padding:48px 22px}
+.icon{width:148px;height:148px;border-radius:34px;box-shadow:0 0 0 2px #dcae57}h1{font-size:34px;line-height:1.2;margin:22px 0 4px}p{margin:0 0 24px}
+button,a{display:block;width:100%;font:700 23px/1.3 Anuphan,"Noto Sans Thai",Thonburi,sans-serif;padding:18px 14px;border-radius:18px;border:0;background:#dcae57;color:#2b1511;text-decoration:none;cursor:pointer}a.alt{background:none;color:#fbf0dd;border:1px solid #dcae57;font-size:19px;padding:13px;margin-top:12px}
+#steps{position:fixed;inset:0;background:#170b08e6;display:flex;align-items:center;justify-content:center;padding:18px}.box{background:#fffdf8;color:#2b1712;border-radius:26px;padding:24px 20px;width:100%;max-width:400px;max-height:94vh;overflow:auto}.box h2{margin:0 0 16px;font-size:25px}
+.s{display:flex;gap:14px;align-items:center;text-align:left;padding:14px 0;border-top:1px solid #e2d5c1}.s svg,.s img{flex:none;width:54px;height:54px;border-radius:13px}.s svg{background:#f3e8d6;padding:12px;fill:none;stroke:#2b1511;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.box button{margin-top:16px;font-size:20px;background:#1f4a35;color:#fff}</style></head>
+<body><main><img class="icon" src="admin-512.png" alt="ไอคอน Niras Admin"><h1>Niras Bankoc</h1><p id="m">สำหรับผู้ดูแล</p>
+<button id="save" hidden>บันทึกลงหน้าจอมือถือ</button><a id="go" class="alt" hidden>เปิดหน้าผู้ดูแล</a></main>
+<div id="steps" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="sh"><h2 id="sh">เหลืออีก 3 ขั้น</h2><div id="list"></div><button id="close">เข้าใจแล้ว</button></div></div>
+<script src="config.js"></script>
+<script>
+(function(){
+  var u=navigator.userAgent,q=location.search,$=function(i){return document.getElementById(i)},
+    ios=/iPhone|iPad/.test(u)||(/Mac/.test(u)&&navigator.maxTouchPoints>1),phone=ios||/Android|Mobile/.test(u),
+    url=APP?APP+'?admin':'',ask=null,sub=$('m').textContent;
+  /* LINE เพิ่มไอคอนไม่ได้ ให้เปิดออกไปที่ Safari หรือ Chrome */
+  if(/Line\//i.test(u)&&!/openExternalBrowser/.test(q)){location.replace(location.pathname+'?openExternalBrowser=1');return}
+  /* เปิดจากไอคอนบนหน้าจอ: เข้าแอปทันที */
+  var fromIcon=navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: minimal-ui)').matches||/[?&]open=1/.test(q);
+  if(fromIcon){if(url){location.replace(url);return}$('m').textContent='กำลังเตรียมระบบ เปิดใช้เร็ว ๆ นี้';return}
+  if(!phone){
+    if(false){$('m').textContent='สำหรับพนักงาน กรุณาเปิดลิงก์นี้ในมือถือ';return}
+    if(url){$('go').href=url;$('go').className='';$('go').hidden=false}else $('m').textContent='กำลังเตรียมระบบ เปิดใช้เร็ว ๆ นี้';return}
+  $('save').hidden=false;$('m').textContent=sub+' กดปุ่มนี้ก่อนใช้ครั้งแรก';
+  if(url){$('go').href=url;$('go').hidden=false}
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();ask=e});
+  addEventListener('appinstalled',function(){$('steps').hidden=true;$('save').hidden=true;$('m').textContent='บันทึกแล้ว เปิดจากไอคอนบนหน้าจอได้เลย'});
+  var svg=function(d){return '<svg viewBox="0 0 24 24">'+d+'</svg>'},pic='<img src="admin-180.png" alt="">',plus=svg('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>'),
+    L=ios?[[svg('<path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/>'),'กดปุ่ม <b>แชร์</b> ของ Safari ถ้าไม่เห็น ให้กดจุดสามจุดก่อน'],[plus,'เลื่อนลง เลือก <b>เพิ่มไปยังหน้าจอโฮม</b>'],[pic,'กด <b>เพิ่ม</b> มุมขวาบน ไอคอนนี้จะขึ้นบนหน้าจอ']]
+      :[[svg('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="4"/>'),'กด <b>จุดสามจุด</b> มุมขวาบนของ Chrome'],[plus,'เลือก <b>เพิ่มลงในหน้าจอหลัก</b>'],[pic,'กด <b>ติดตั้ง</b> หรือ <b>เพิ่ม</b> ไอคอนนี้จะขึ้นบนหน้าจอ']];
+  $('list').innerHTML=L.map(function(s){return '<div class="s">'+s[0]+'<span>'+s[1]+'</span></div>'}).join('');
+  $('save').onclick=function(){if(ask){var a=ask;ask=null;a.prompt()}else $('steps').hidden=false};
+  $('close').onclick=function(){$('steps').hidden=true};
+})();
+</script></body></html>
