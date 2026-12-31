@@ -2363,6 +2363,8 @@ var qrcode = function() {
 <script src="jsqr.js"></script>
 <script>/* ภาษาอังกฤษของฝั่งพนักงาน: แทนข้อความไทยบนหน้าจอด้วยคำแปลนี้ (ข้อมูลในระบบยังเป็นภาษาไทยเหมือนเดิม) */
 var EN={
+'ชื่อของคุณ':'Your name','ไม่พบชื่อนี้ในระบบ ตรวจตัวสะกด หรือให้ผู้ดูแลเพิ่มชื่อก่อน':'Name not found. Check the spelling, or ask the manager to add you first.','PIN ไม่ถูกต้อง':'Wrong PIN',
+'ตั้ง PIN ของคุณเอง':'Set your own PIN','PIN ที่ได้มาใช้ได้แค่ครั้งแรก ต่อไปใช้เลขที่คุณตั้งเอง':'The PIN you were given works only once. From now on, use your own.','PIN ใหม่ 6 หลัก':'New 6-digit PIN','ใส่อีกครั้ง':'Enter it again','บันทึก PIN':'Save PIN','PIN สองช่องไม่ตรงกัน':'The two PINs do not match','ตั้ง PIN แล้ว':'PIN saved','เปลี่ยน PIN':'Change PIN','PIN เดิมไม่ถูกต้อง':'The current PIN is wrong','PIN เดิม':'Current PIN','PIN ต้องเป็นตัวเลข 6 หลัก':'The PIN must be 6 digits','PIN นี้เดาง่ายเกินไป เลือกเลขอื่น':'This PIN is too easy to guess. Choose another.','กรุณาตั้งเลขใหม่ ไม่ซ้ำ PIN เดิม':'Please choose a new number, not the old PIN','กรุณาตั้ง PIN ของคุณก่อน':'Please set your own PIN first',
 'สแกน QR ที่โฮสเทล แล้ววางหน้าในกรอบ':'Scan the hostel QR, then place your face in the frame','ส่องไปที่ QR ของโฮสเทล':'Point at the hostel QR','เปิดกล้องไม่ได้ ให้ใช้แอปกล้องของมือถือสแกน QR แทน':'The camera cannot open. Scan the QR with your phone camera app instead.','พบ QR แล้ว':'QR found','QR นี้ใช้ไม่ได้ ให้สแกนแผ่นล่าสุดที่โฮสเทล':'This QR no longer works. Scan the newest one at the hostel.','นี่ไม่ใช่ QR ของโฮสเทล':'This is not the hostel QR',
 'เข้าสู่ระบบครั้งแรกครั้งเดียว เครื่องนี้จะจำไว้':'Sign in once. This phone will remember you.','ลงเวลาทำงาน':'Staff check-in','รหัสพนักงานหรือ PIN ไม่ถูกต้อง':'Wrong staff code or PIN','รหัสพนักงาน':'Staff code','เช่น N01':'e.g. N01','เข้าสู่ระบบ':'Sign in',
 'ตอนลงเวลา ระบบเก็บเวลา ตำแหน่งขณะกด และรูปเซลฟี่ เพื่อบันทึกเวลาทำงานเท่านั้น':'When you check in or out we save the time, your location at that moment and a selfie. These are used only as your work record.',
@@ -2431,7 +2433,7 @@ async function load(){
   if(!S.admin&&!onPhone&&!window.demoHint){app.innerHTML='<div class="wrap phone stack"><h1>เปิดในมือถือ</h1><p>หน้าลงเวลาของพนักงานใช้ได้บนมือถือเท่านั้น เปิดกล้องมือถือแล้วสแกน QR ที่โฮสเทล</p>'+langB()+'</div>';return}
   if(!token())return loginView();
   const r=await call(S.admin?'admin':'me',S.admin?{date:S.date,week:S.week&&mon(S.week)}:{k:BOOT.k,month:S.month});
-  if(r.error)return;S.data=r;S.skew=r.now-Date.now();
+  if(r.error)return;S.skew=r.now-Date.now();if(r.needPin){S.data=null;return pinView(r.name)}S.data=r;
   if(S.admin){S.date=r.date;S.week=mon(S.week||r.date);if(!S.month)S.month=add(dOf(r.now),-5).slice(0,7);
     if(r.week!==S.week)return load();if(S.atab==='sum')S.sum=await call('summary',{month:S.month});adminView()}
   else{S.month=r.month;staffView()}
@@ -2439,13 +2441,17 @@ async function load(){
 const ask=h=>{$('dlg').innerHTML='<div class="load"></div>'+h;if(!$('dlg').open)$('dlg').showModal()};
 const closeB='<button type="button" data-a="close">ยกเลิก</button>';
 
+const pinBox=(i,l,n)=>`<label>${l}<input id="${i}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="${n}" autocomplete="${i==='po'?'current':'new'}-password" required></label>`;
+/** เข้าครั้งแรก: ต้องตั้ง PIN ของตัวเองก่อน */
+function pinView(name){app.innerHTML=`<form class="wrap phone stack" id="pf">${S.admin?'':langB()}<h1>ตั้ง PIN ของคุณเอง</h1><p>${name?`สวัสดี <span data-raw>${esc(name)}</span><br>`:''}PIN ที่ได้มาใช้ได้แค่ครั้งแรก ต่อไปใช้เลขที่คุณตั้งเอง</p>${pinBox('p1',S.admin?'PIN ใหม่ 6–10 หลัก':'PIN ใหม่ 6 หลัก',S.admin?10:6)}${pinBox('p2','ใส่อีกครั้ง',S.admin?10:6)}<button class="main" style="width:100%">บันทึก PIN</button></form>`}
 function loginView(){
   app.innerHTML=`<form class="wrap phone stack" id="lf"><img src="${ART.night}" alt="หน้าร้าน Niras Bankoc" style="width:100%;border-radius:20px">${S.admin?'':langB()}<h1>ลงเวลาทำงาน</h1><p class="mut">${S.admin?'สำหรับผู้ดูแล':'เข้าสู่ระบบครั้งแรกครั้งเดียว เครื่องนี้จะจำไว้'}</p>
-  ${S.admin?'':'<label>รหัสพนักงาน<input id="code" autocapitalize="characters" autocomplete="username" placeholder="เช่น N01" required></label>'}
+  ${S.admin?'':'<label>ชื่อของคุณ<input id="code" autocapitalize="off" autocomplete="username" required></label>'}
   <label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></label><button class="main" style="width:100%">เข้าสู่ระบบ</button>${S.admin?'':'<p class="mut sm">ตอนลงเวลา ระบบเก็บเวลา ตำแหน่งขณะกด และรูปเซลฟี่ เพื่อบันทึกเวลาทำงานเท่านั้น</p>'}${window.demoHint?demoHint(S.admin):''}</form>`;
 }
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target.id,v=i=>$(i)?.value;
   if(f==='lf'){const r=await call(S.admin?'adminLogin':'login',{code:v('code'),pin:v('pin')});if(r.token){setToken(r.token);load()}}
+  if(f==='pf'||f==='cp'){if(v('p1')!==v('p2'))return toast('PIN สองช่องไม่ตรงกัน',1);return run(S.admin?'changeAdminPin':'setPin',{pin:v('p1'),old:v('po')},'ตั้ง PIN แล้ว')}
   if(f==='leave')run('askLeave',{leaveType:v('lt'),from:v('lf1'),to:v('lf2'),reason:v('lr')},'ส่งคำขอลาแล้ว');
   if(f==='fix')run('askFix',{date:v('fd'),inTime:v('fi'),outTime:v('fo'),reason:v('fr')},'ส่งคำขอแก้เวลาแล้ว');
   if(f==='afix')run('adminFix',{staffId:v('fs'),date:v('fd'),inTime:v('fi'),outTime:v('fo'),reason:v('fr')},'แก้เวลาแล้ว');
@@ -2454,7 +2460,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   if(f==='cfg')run('saveSettings',Object.fromEntries(['siteName','lat','lng','radius','graceMin','otMinStart','cutoffDay','photoDays'].map(k=>[k,v('c_'+k)])),'บันทึกการตั้งค่าแล้ว');
   if(f==='apin'){if(v('np')!==v('np2'))return toast('PIN สองช่องไม่ตรงกัน',1);run('changeAdminPin',{pin:v('np')},'เปลี่ยน PIN แล้ว')}
 });
-const showPin=r=>ask(`<div class="stack"><h2>PIN ของ ${esc(r.name)}</h2><p>รหัส <b>${esc(r.code)}</b></p><p class="num" style="font-size:44px;font-weight:700;line-height:1">${r.pin}</p><p class="mut">แสดงครั้งเดียว ส่งให้เจ้าตัวแล้วกดปิด</p><button class="main" data-a="close">จดแล้ว</button></div>`);
+const showPin=r=>ask(`<div class="stack"><h2>PIN ของ ${esc(r.name)}</h2><p>เข้าด้วยชื่อ <b>${esc(r.name)}</b> และ PIN นี้</p><p class="num" style="font-size:44px;font-weight:700;line-height:1">${r.pin}</p><p class="mut">ใช้เข้าครั้งแรกเท่านั้น แล้วเจ้าตัวจะตั้ง PIN เอง เลขนี้แสดงครั้งเดียว</p><button class="main" data-a="close">จดแล้ว</button></div>`);
 
 /* ---------- พนักงาน ---------- */
 const shOf=i=>S.data.shifts.find(s=>s.id===i),shTxt=i=>{const s=shOf(i);return s?`กะ${esc(s.name)} ${s.start}–${s.end}`:i==='OFF'?'วันหยุด':'นอกตาราง'};
@@ -2471,7 +2477,7 @@ function staffView(){
   <details><summary>ดูกะล่วงหน้า 2 สัปดาห์</summary><div class="list">${days.slice(3).join('')}</div></details>
   <details ${d.requests.some(r=>r.status==='รอ')?'open':''}><summary>คำขอของฉัน</summary><div class="list">${reqs.join('')||'<p class="mut">ยังไม่มีคำขอ</p>'}</div></details>
   <details id="mine" ${S.mine?'open':''}><summary>สรุปเดือนนี้</summary><div class="stack"><input type="month" id="mm" aria-label="เดือน" value="${d.month}"><div class="list">${[['ทำงาน',m.days+' วัน'],['สาย',m.lateN+' ครั้ง'],['OT',dur(m.otMin)+(m.otWait?` (รออนุมัติ ${dur(m.otWait)})`:'')],['ลา',m.leave+' วัน'],['ขาด',m.absent+' วัน']].map(r=>`<div class="row sp"><span>${r[0]}</span><b class="num">${r[1]}</b></div>`).join('')}</div><h3>ลงเวลาล่าสุด</h3><div class="list">${d.punches.slice(0,10).map(punchRow).join('')||'<p class="mut">ยังไม่มีรายการ</p>'}</div></div></details>
-  <button class="text" data-a="out" style="margin-top:18px">ออกจากระบบ</button></div></div></div>`;
+  <div class="row" style="margin-top:18px"><button class="text" data-a="chpin">เปลี่ยน PIN</button><button class="text" data-a="out">ออกจากระบบ</button></div></div></div></div>`;
 }
 const fixTxt=r=>[Number(r.inAt)?'เข้า '+tm(+r.inAt):'',Number(r.outAt)?'ออก '+tm(+r.outAt):''].filter(Boolean).join(' ');
 const punchRow=p=>`<div><div class="row sp"><b>${dt(p.date)}</b><span class="num">${tm(p.inAt)} – ${tm(p.outAt)}</span></div><div class="row sm"><span class="mut">${shTxt(p.shiftId)}</span>${p.late?`<span class="hot">สาย ${dur(p.late)}</span>`:''}${p.early?`<span class="hot">ออกก่อน ${dur(p.early)}</span>`:''}${p.ot?`<span class="${p.otStatus==='อนุมัติ'?'ok':'mut'}">OT ${dur(p.ot)} ${esc(p.otStatus)}</span>`:''}${p.missing?'<span class="hot">ลืมลงเวลาออก</span>':''}${p.edited?'<span class="mut">แก้ไขแล้ว</span>':''}</div></div>`;
@@ -2561,7 +2567,7 @@ function vSum(){const s=S.sum;if(!s||s.error)return '';const w=s.rows.reduce((a,
   return `<div class="row sp"><h2>${mName(S.month)}</h2><div class="row"><input type="month" id="am" value="${S.month}" style="width:180px"><button class="main" data-a="copys">คัดลอกตาราง</button>${window.demoHint?'':'<button data-a="csv">ดาวน์โหลด CSV</button>'}</div></div><p class="mut">รอบ ${dt(s.from)} – ${dt(s.to)}${s.unfinished?' ยังไม่จบรอบ':''}</p>
   ${w||m||noR?`<p class="hot" style="margin-top:8px">ก่อนส่งทำเงินเดือน: ${[w?`OT รออนุมัติ ${dur(w)}`:'',m?`ลืมลงเวลาออก ${m} รายการ`:'',noR?'บางคนมี OT แต่ยังไม่ได้ใส่อัตรา':''].filter(Boolean).join(' และ ')}</p>`:''}
   <div class="card scroll fit"><table><tr>${SHOW.map((c,i)=>`<th class="${i?'r':'name'}">${c[1]}</th>`).join('')}</tr>${s.rows.map(r=>`<tr>${SHOW.map((c,i)=>`<td class="${i?'r':'name'}">${!i?`<button class="text" data-days="${r.staffId}">${esc(r.name)}</button>`:esc(c[2]?c[2](r[c[0]]):r[c[0]])}</td>`).join('')}</tr>`).join('')}</table></div><p class="mut sm" style="margin-top:10px">กดชื่อเพื่อดูรายวัน ปุ่มคัดลอกได้รายละเอียดครบกว่าในหน้านี้</p>`}
-function vStaff(){return `<div class="row sp"><h2>พนักงาน</h2><button class="main" data-staff="">เพิ่ม</button></div><div class="card">${S.data.staff.map(s=>`<button class="who" data-staff="${s.id}"><span><b>${esc(s.name)}</b> <span class="mut">${esc(s.position)}</span></span><span class="${s.active?'mut':'hot'}">${s.active?esc(s.code)+(s.otRate?'':' ยังไม่ใส่ค่า OT'):'ปิดใช้งาน'}</span></button>`).join('')}</div>`}
+function vStaff(){return `<div class="row sp"><h2>พนักงาน</h2><button class="main" data-staff="">เพิ่ม</button></div><div class="card">${S.data.staff.map(s=>`<button class="who" data-staff="${s.id}"><span><b>${esc(s.name)}</b> <span class="mut">${esc(s.position)}</span></span><span class="${s.active?'mut':'hot'}">${s.active?esc(s.code)+(s.ownPin?'':' ยังไม่เข้าครั้งแรก')+(s.otRate?'':' ยังไม่ใส่ค่า OT'):'ปิดใช้งาน'}</span></button>`).join('')}</div>`}
 function vSet(){const c=S.data.settings,f=(k,l,h='')=>`<label>${l}<input id="c_${k}" value="${esc(c[k])}" ${k==='siteName'?'':'inputmode="decimal"'}>${h?`<span class="mut sm">${h}</span>`:''}</label>`,link=BOOT.url+'?k='+encodeURIComponent(S.data.qrToken),q=qrcode(0,'M');q.addData(link);q.make();
   return `${vStaff()}<div class="row sp sec"><h2>กะทำงาน</h2><button data-shift="">เพิ่ม</button></div><div class="card">${S.data.shifts.map(s=>`<button class="who" data-shift="${s.id}"><b>${esc(s.name)}</b><span class="num ${s.active==='1'?'':'hot'}">${s.start}–${s.end}${s.active==='1'?'':' ปิด'}</span></button>`).join('')}</div>
   <h2 class="sec">QR ติดที่โฮสเทล</h2><div id="poster" style="margin-top:12px"><h2>ลงเวลาทำงาน<br>Staff check-in</h2>${q.createSvgTag({scalable:true,margin:2})}<p>${window.demoHint?'QR ตัวอย่าง ยังใช้จริงไม่ได้':'เปิดกล้องมือถือแล้วสแกน<br>Scan with your phone camera'}</p></div>${window.demoHint?'':'<button class="main" data-a="print" style="margin-top:12px">พิมพ์ QR</button>'}
@@ -2580,12 +2586,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(x.ot)return run('decideOt',{id:x.ot,ok:!!x.ok},x.ok?'อนุมัติ OT แล้ว':'ไม่อนุมัติ OT แล้ว');
   if(x.photo){const r=await call('photo',{id:x.photo,kind:x.k});if(r.url)ask(`<div class="stack"><img src="${esc(r.url)}" alt="รูปลงเวลา" style="width:100%;border-radius:10px"><button data-a="close">ปิด</button></div>`);return}
   if(x.days){const r=await call('days',{staffId:x.days,month:S.month});if(r.days)ask(`<h2>${nm(x.days)}</h2><div class="list">${r.days.map(punchRow).join('')||'<p class="mut">ไม่มีรายการ</p>'}</div><button data-a="close" style="margin-top:14px">ปิด</button>`);return}
-  if('staff'in x){const s=S.data.staff.find(s=>s.id===x.staff)||{code:'N'+String(S.data.staff.length+1).padStart(2,'0'),name:'',position:'',otRate:''};return ask(`<form class="stack" id="st" data-id="${esc(s.id||'')}"><h2>${s.id?'แก้ไขพนักงาน':'เพิ่มพนักงาน'}</h2><label>ชื่อที่เรียก<input id="sn" value="${esc(s.name)}" required></label><label>รหัสพนักงาน<input id="sc" value="${esc(s.code)}" required></label><label>ตำแหน่ง<input id="sp" value="${esc(s.position)}"></label><label>อัตรา OT (บาทต่อชั่วโมง)<input id="so" inputmode="decimal" value="${esc(s.otRate)}"></label>${s.id?`<label class="row"><input type="checkbox" id="sa" ${s.active?'checked':''}> ใช้งานอยู่</label>`:''}<div class="row"><button class="main">บันทึก</button>${s.id?`<button type="button" data-pin="${s.id}">ออก PIN ใหม่</button>`:""}${closeB}</div></form>`)}
+  if('staff'in x){const s=S.data.staff.find(s=>s.id===x.staff)||{code:'N'+String(S.data.staff.length+1).padStart(2,'0'),name:'',position:'',otRate:''};return ask(`<form class="stack" id="st" data-id="${esc(s.id||'')}"><h2>${s.id?'แก้ไขพนักงาน':'เพิ่มพนักงาน'}</h2><label>ชื่อ (พนักงานใช้ชื่อนี้เข้าระบบ)<input id="sn" value="${esc(s.name)}" required></label><label>รหัสพนักงาน<input id="sc" value="${esc(s.code)}" required></label><label>ตำแหน่ง<input id="sp" value="${esc(s.position)}"></label><label>อัตรา OT (บาทต่อชั่วโมง)<input id="so" inputmode="decimal" value="${esc(s.otRate)}"></label>${s.id?`<label class="row"><input type="checkbox" id="sa" ${s.active?'checked':''}> ใช้งานอยู่</label>`:''}<div class="row"><button class="main">บันทึก</button>${s.id?`<button type="button" data-pin="${s.id}">ออก PIN ใหม่</button>`:""}${closeB}</div></form>`)}
   if(x.pin){ask(`<div class="stack"><h2>ออก PIN ใหม่ให้ ${nm(x.pin)}</h2><p>PIN เดิมจะใช้ไม่ได้ และเครื่องที่เคยเข้าไว้ต้องเข้าสู่ระบบใหม่</p><div class="row"><button class="main" data-pinok="${x.pin}">ออก PIN ใหม่</button>${closeB}</div></div>`);return}
   if(x.pinok){const r=await run('resetPin',{id:x.pinok});if(r?.pin)showPin(r);return}
   if('shift'in x){const s=shOf(x.shift)||{name:'',start:'09:00',end:'18:00',breakMin:60,active:'1'};return ask(`<form class="stack" id="sh" data-id="${esc(s.id||'')}"><h2>${s.id?'แก้ไขกะ':'เพิ่มกะ'}</h2><label>ชื่อกะ<input id="hn" value="${esc(s.name)}" required></label><div class="grid" style="grid-template-columns:1fr 1fr"><label>เข้า<input type="time" id="hs" value="${s.start}" required></label><label>ออก<input type="time" id="he" value="${s.end}" required></label></div><p class="mut sm">เวลาออกน้อยกว่าเวลาเข้า คือเลิกวันถัดไป มีผลกับการลงเวลาครั้งต่อไป รายการเก่าไม่เปลี่ยน</p><label>พัก (นาที)<input id="hb" inputmode="numeric" value="${s.breakMin}"></label>${s.id?`<label class="row"><input type="checkbox" id="ha" ${s.active==='1'?'checked':''}> ใช้งานอยู่</label>`:''}<div class="row"><button class="main">บันทึก</button>${closeB}</div></form>`)}
   switch(A){
-    case'lang':lang=lang==='en'?'th':'en';store.set('lang',lang);document.documentElement.lang=lang;S.data?staffView():load();break;
+    case'lang':lang=lang==='en'?'th':'en';store.set('lang',lang);document.documentElement.lang=lang;S.data?staffView():token()?load():loginView();break;
+    case'chpin':ask(`<form class="stack" id="cp"><h2>เปลี่ยน PIN</h2>${pinBox('po','PIN เดิม',6)}${pinBox('p1','PIN ใหม่ 6 หลัก',6)}${pinBox('p2','ใส่อีกครั้ง',6)}<div class="row"><button class="main">บันทึก PIN</button>${closeB}</div></form>`);break;
     case'close':$('dlg').close();break;
     case'out':await call('logout');setToken('');S.data=null;loginView();break;
     case'scan':demoScan();load();break;
